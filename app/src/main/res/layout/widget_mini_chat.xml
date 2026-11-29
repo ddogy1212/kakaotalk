@@ -6,8 +6,7 @@
         android:scaleType="centerCrop" android:contentDescription="미니 채팅" android:visibility="gone"/>
     <TextView android:id="@+id/mini_icon" android:layout_width="match_parent" android:layout_height="match_parent"
         android:gravity="center" android:text="♥" android:textSize="26sp" android:textColor="#FFB6D9"/>
-    <TextView android:id="@+id/mini_badge" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_gravity="top|end" android:layout_margin="4dp" android:minWidth="17dp" android:gravity="center"
-        android:paddingHorizontal="4dp" android:paddingVertical="2dp" android:textSize="10sp" android:textStyle="bold"
-        android:background="@drawable/mini_badge_bg" android:textColor="#30202B" android:visibility="gone"/>
+    <ImageView android:id="@+id/mini_badge" android:layout_width="12dp" android:layout_height="12dp"
+        android:layout_gravity="top|end" android:layout_marginTop="7dp" android:layout_marginEnd="7dp"
+        android:background="@drawable/mini_badge_bg" android:contentDescription="새 메시지 알림" android:visibility="gone"/>
 </FrameLayout>

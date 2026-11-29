@@ -33,12 +33,12 @@ final class MiniChatStore {
         prefs(c).edit().putString("token", token).putString("label", label).apply();
     }
     static boolean autoClose(Context c) { return prefs(c).getBoolean("close", false); }
-    static boolean showCount(Context c) { return prefs(c).getBoolean("count", true); }
+    static boolean showCount(Context c) { return prefs(c).getBoolean("green_indicator", true); }
     static int opacity(Context c) { return prefs(c).getInt("opacity", 95); }
     static int font(Context c) { return prefs(c).getInt("font", 14); }
     static int width(Context c) { return prefs(c).getInt("width", 85); }
     static void save(Context c, boolean close, boolean count, int opacity, int font, int width) {
-        prefs(c).edit().putBoolean("close",close).putBoolean("count",count)
+        prefs(c).edit().putBoolean("close",close).putBoolean("green_indicator",count)
             .putInt("opacity",opacity).putInt("font",font).putInt("width",width).apply();
     }
     static synchronized void clear() { history.clear(); unread.clear(); seen.clear(); }

@@ -24,7 +24,6 @@ public final class MiniChatWidgetProvider extends AppWidgetProvider {
         if(b!=null) v.setImageViewBitmap(R.id.mini_photo,b);
         int count=MiniChatStore.count();
         v.setViewVisibility(R.id.mini_badge,MiniChatStore.showCount(c)&&count>0?View.VISIBLE:View.GONE);
-        v.setTextViewText(R.id.mini_badge,count>99?"99+":Integer.toString(count));
         Intent i=new Intent(c,MiniChatActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         v.setOnClickPendingIntent(R.id.mini_root,PendingIntent.getActivity(c,714,i,

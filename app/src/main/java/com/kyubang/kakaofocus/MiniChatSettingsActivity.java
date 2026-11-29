@@ -40,7 +40,7 @@ public final class MiniChatSettingsActivity extends Activity {
         button("사진 선택 (정사각형 중앙 맞춤)",()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,72);});
         button("사진 초기화",()->{MiniChatStore.removePhoto(this);refresh();});
         autoClose=new CheckBox(this);autoClose.setText("답장 후 자동 닫기");autoClose.setChecked(MiniChatStore.autoClose(this));add(autoClose,10);
-        count=new CheckBox(this);count.setText("새 알림 숫자 표시");count.setChecked(MiniChatStore.showCount(this));add(count,2);
+        count=new CheckBox(this);count.setText("새 알림 초록색 점 표시");count.setChecked(MiniChatStore.showCount(this));add(count,2);
         opacity=slider("팝업 불투명도",50,100,MiniChatStore.opacity(this),"%");
         font=slider("글씨 크기",10,22,MiniChatStore.font(this),"sp");
         width=slider("팝업 너비",60,95,MiniChatStore.width(this),"%");
