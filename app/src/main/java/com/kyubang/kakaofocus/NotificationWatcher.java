@@ -151,7 +151,13 @@ public class NotificationWatcher extends NotificationListenerService {
     }
 
     @Override public void onNotificationRemoved(StatusBarNotification sbn) {
-        if (sbn != null && KAKAO_PACKAGE.equals(sbn.getPackageName())) refreshSnapshot();
+        if (sbn == null || !KAKAO_PACKAGE.equals(sbn.getPackageName())) return;
+        refreshSnapshot();
+        // Some devices update the active snapshot just after the callback.
+        // Reconcile once more with the latest snapshot, never a cached one.
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            if (current == this) refreshMini();
+        }, 350L);
     }
 
     private void refreshSnapshot() {
@@ -287,6 +293,10 @@ public class NotificationWatcher extends NotificationListenerService {
         return found;
     }
     private void refreshMiniChat(StatusBarNotification[] active) {
+        // Null means an unavailable snapshot, not proof of zero notifications.
+        if (active == null) return;
+        java.util.Set<String> activeIds = new java.util.HashSet<>();
+        boolean complete = true;
         for(MiniTarget t:selectedMini(active)) {
             try {
                 Notification n=t.sbn.getNotification();
@@ -299,6 +309,7 @@ public class NotificationWatcher extends NotificationListenerService {
                         String body=m.getText().toString();
                         long at=m.getTimestamp()>0?m.getTimestamp():t.sbn.getPostTime();
                         String id="in|"+at+"|"+m.getSender()+"|"+body;
+                        activeIds.add(id);
                         MiniChatStore.add(new MiniChatStore.Line(body,id,at,false));
                         added=true;
                     }
@@ -307,12 +318,14 @@ public class NotificationWatcher extends NotificationListenerService {
                     CharSequence body=n.extras.getCharSequence(Notification.EXTRA_TEXT);
                     if(body!=null&&body.length()>0) {
                         long at=n.when>0?n.when:t.sbn.getPostTime();
-                        MiniChatStore.add(new MiniChatStore.Line(body.toString(),
-                            "in|"+at+"|"+body,at,false));
+                        String id="in|"+at+"|"+body;
+                        activeIds.add(id);
+                        MiniChatStore.add(new MiniChatStore.Line(body.toString(),id,at,false));
                     }
                 }
-            }catch(RuntimeException ignored){}
+            }catch(RuntimeException ignored){complete = false;}
         }
+        if (complete) MiniChatStore.reconcileUnread(activeIds);
         MiniChatWidgetProvider.updateAll(this);
     }
     static void refreshMini() {
