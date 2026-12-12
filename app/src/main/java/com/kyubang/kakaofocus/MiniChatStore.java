@@ -55,12 +55,6 @@ final class MiniChatStore {
     static synchronized int count() { return unread.size(); }
     static synchronized void acknowledge() { unread.clear(); }
 
-    // A removed Android notification is no longer pending, even if the user
-    // opened KakaoTalk instead of this widget. Keep the chat history and seen
-    // IDs intact so a refresh does not mark old messages as new.
-    static synchronized void reconcileUnread(java.util.Set<String> activeIds) {
-        unread.retainAll(activeIds);
-    }
     private static File photo(Context c) { return new File(c.getFilesDir(),"mini_chat_photo.jpg"); }
     static Bitmap bitmap(Context c) { return BitmapFactory.decodeFile(photo(c).getAbsolutePath()); }
     static void removePhoto(Context c) { photo(c).delete(); }

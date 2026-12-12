@@ -24,6 +24,18 @@ public class NotificationWatcher extends NotificationListenerService {
     private static final String HIDDEN_TITLE = "android.hiddenConversationTitle";
     private static volatile NotificationWatcher current;
     private static volatile long lastRebindElapsed;
+    private final android.os.Handler miniHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable miniRecheck = () -> {
+        if (current == this) refreshMini();
+    };
+    private long miniEmptySince = -1L;
+    private String miniObservedBinding = "";
+    private static final long MINI_EMPTY_GRACE_MS = 1200L;
+    private void scheduleMiniRecheck(long delay) {
+        miniHandler.removeCallbacks(miniRecheck);
+        miniHandler.postDelayed(miniRecheck, delay);
+    }
 
     static boolean isConnected() {
         return current != null;
@@ -57,6 +69,8 @@ public class NotificationWatcher extends NotificationListenerService {
     }
 
     @Override public void onListenerDisconnected() {
+        miniHandler.removeCallbacksAndMessages(null);
+        miniEmptySince = -1L;
         if (current == this) current = null;
         RoomStore.setConnected(this, false);
         MiniChatStore.clear();
@@ -70,6 +84,7 @@ public class NotificationWatcher extends NotificationListenerService {
     }
 
     @Override public void onDestroy() {
+        miniHandler.removeCallbacksAndMessages(null);
         if (current == this) current = null;
         RoomStore.setConnected(this, false);
         MiniChatStore.clear();
@@ -81,6 +96,9 @@ public class NotificationWatcher extends NotificationListenerService {
 
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
         if (sbn == null || !KAKAO_PACKAGE.equals(sbn.getPackageName())) return;
+        // Capture the posted notification itself; the active list may not yet
+        // contain it, or a later Kakao update may replace it before the scan.
+        try { captureMiniPosted(sbn); } catch (RuntimeException ignored) {}
         boolean tracing = RoomStore.isDiagnosticActive(this);
         if (tracing) RoomStore.traceDiagnostic(this, "① 수신", "카카오톡 알림 도착");
         try {
@@ -155,9 +173,7 @@ public class NotificationWatcher extends NotificationListenerService {
         refreshSnapshot();
         // Some devices update the active snapshot just after the callback.
         // Reconcile once more with the latest snapshot, never a cached one.
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-            if (current == this) refreshMini();
-        }, 350L);
+        scheduleMiniRecheck(1400L);
     }
 
     private void refreshSnapshot() {
@@ -292,41 +308,110 @@ public class NotificationWatcher extends NotificationListenerService {
         }
         return found;
     }
-    private void refreshMiniChat(StatusBarNotification[] active) {
-        // Null means an unavailable snapshot, not proof of zero notifications.
-        if (active == null) return;
-        java.util.Set<String> activeIds = new java.util.HashSet<>();
-        boolean complete = true;
-        for(MiniTarget t:selectedMini(active)) {
-            try {
-                Notification n=t.sbn.getNotification();
-                Parcelable[] bundles=n.extras.getParcelableArray(Notification.EXTRA_MESSAGES);
-                boolean added=false;
-                if(bundles!=null) {
-                    for(Notification.MessagingStyle.Message m:
-                        Notification.MessagingStyle.Message.getMessagesFromBundleArray(bundles)) {
-                        if(m==null||m.getText()==null||m.getSender()==null)continue;
-                        String body=m.getText().toString();
-                        long at=m.getTimestamp()>0?m.getTimestamp():t.sbn.getPostTime();
-                        String id="in|"+at+"|"+m.getSender()+"|"+body;
-                        activeIds.add(id);
-                        MiniChatStore.add(new MiniChatStore.Line(body,id,at,false));
-                        added=true;
-                    }
-                }
-                if(!added) {
-                    CharSequence body=n.extras.getCharSequence(Notification.EXTRA_TEXT);
-                    if(body!=null&&body.length()>0) {
-                        long at=n.when>0?n.when:t.sbn.getPostTime();
-                        String id="in|"+at+"|"+body;
-                        activeIds.add(id);
-                        MiniChatStore.add(new MiniChatStore.Line(body.toString(),id,at,false));
-                    }
-                }
-            }catch(RuntimeException ignored){complete = false;}
+    private void syncMiniBinding() {
+        String binding=MiniChatStore.token(this)+"|"+MiniChatStore.label(this);
+        if(!binding.equals(miniObservedBinding)) {
+            miniObservedBinding=binding;
+            miniEmptySince=-1L;
+            miniHandler.removeCallbacks(miniRecheck);
         }
-        if (complete) MiniChatStore.reconcileUnread(activeIds);
-        MiniChatWidgetProvider.updateAll(this);
+    }
+
+    private void captureMiniPosted(StatusBarNotification sbn) {
+        syncMiniBinding();
+        MiniTarget t=miniTarget(sbn);
+        String token=MiniChatStore.token(this),label=MiniChatStore.label(this);
+        if(t==null||token.isEmpty()||!token.equals(t.token)||!label.equals(t.label))return;
+        // If a simultaneous notification claims the same identity with another
+        // label, do not expose that conversation or route replies to it.
+        StatusBarNotification[] active=getActiveNotifications();
+        if(active!=null) for(MiniTarget other:miniTargets(active))
+            if(token.equals(other.token)&&!label.equals(other.label))return;
+        miniEmptySince=-1L;
+        captureMiniLines(t);
+        updateMiniWidgetSafely();
+        scheduleMiniRecheck(1400L);
+    }
+
+    private void captureMiniLines(MiniTarget t) {
+        Notification n=t.sbn.getNotification();
+        Parcelable[] bundles=n.extras.getParcelableArray(Notification.EXTRA_MESSAGES);
+        boolean added=false;
+        if(bundles!=null) {
+            try {
+                for(Notification.MessagingStyle.Message m:
+                    Notification.MessagingStyle.Message.getMessagesFromBundleArray(bundles)) {
+                    if(m==null||m.getText()==null||m.getText().length()==0)continue;
+                    // MessagingStyle uses a null sender for the device owner's
+                    // outgoing message. Do not count that as an incoming message.
+                    if(m.getSender()==null)continue;
+                    String body=m.getText().toString();
+                    long at=m.getTimestamp()>0?m.getTimestamp():t.sbn.getPostTime();
+                    String id="in|"+at+"|"+m.getSender()+"|"+body;
+                    MiniChatStore.add(new MiniChatStore.Line(body,id,at,false));
+                    added=true;
+                }
+            }catch(RuntimeException ignored){}
+        }
+        if(!added) {
+            CharSequence body=n.extras.getCharSequence(Notification.EXTRA_TEXT);
+            if(body==null||body.length()==0)
+                body=n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
+            long at=n.when>0?n.when:t.sbn.getPostTime();
+            String text=body==null||body.length()==0?"새 메시지 (알림 내용 미제공)":body.toString();
+            // Use the notification key as well as the timestamp to distinguish
+            // separate notification records with identical text.
+            String id="in|fallback|"+t.sbn.getKey()+"|"+at+"|"+text;
+            MiniChatStore.add(new MiniChatStore.Line(text,id,at,false));
+        }
+    }
+
+    private void updateMiniWidgetSafely() {
+        try { MiniChatWidgetProvider.updateAll(this); }
+        catch(RuntimeException ignored) {
+            // A launcher/bitmap error must not interrupt normal room counts.
+        }
+    }
+
+    private void refreshMiniChat(StatusBarNotification[] active) {
+        if(active==null)return;
+        syncMiniBinding();
+        String token=MiniChatStore.token(this),label=MiniChatStore.label(this);
+        if(token.isEmpty()) { MiniChatStore.acknowledge(); updateMiniWidgetSafely(); return; }
+        List<MiniTarget> targets=miniTargets(active);
+        boolean present=false,ambiguous=false;
+        for(MiniTarget t:targets) {
+            if(!token.equals(t.token))continue;
+            if(!label.equals(t.label)){ambiguous=true;continue;}
+            present=true;
+        }
+        if(ambiguous) {
+            // An ambiguous or incomplete scan is not evidence that a room was read.
+            miniEmptySince=-1L;
+            updateMiniWidgetSafely();
+            return;
+        }
+        if(present) {
+            miniEmptySince=-1L;
+            for(MiniTarget t:targets) {
+                if(!token.equals(t.token)||!label.equals(t.label))continue;
+                try {captureMiniLines(t);}catch(RuntimeException ignored){}
+            }
+            // A chat notification may contain only its latest message. Retain
+            // previous pending messages until the entire chat notification clears.
+        } else if(MiniChatStore.count()>0) {
+            long now=SystemClock.elapsedRealtime();
+            if(miniEmptySince<0L) {
+                miniEmptySince=now;
+                scheduleMiniRecheck(MINI_EMPTY_GRACE_MS+100L);
+            } else if(now-miniEmptySince>=MINI_EMPTY_GRACE_MS) {
+                MiniChatStore.acknowledge();
+                miniEmptySince=-1L;
+            } else {
+                scheduleMiniRecheck(MINI_EMPTY_GRACE_MS-(now-miniEmptySince)+100L);
+            }
+        } else miniEmptySince=-1L;
+        updateMiniWidgetSafely();
     }
     static void refreshMini() {
         NotificationWatcher w=current;
