@@ -7,12 +7,44 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.SweepGradient;
 import android.view.View;
 import android.widget.RemoteViews;
 
 public final class MiniChatWidgetProvider extends AppWidgetProvider {
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { updateAll(c); }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m,int id,android.os.Bundle options){updateAll(c);}
+    // Transparent centre; the soft halo and saturated rim cover only the edge.
+    // A static sweep gradient avoids continuous launcher redraws or a timer.
+    private static Bitmap rainbow;
+    private static synchronized Bitmap rainbowFrame() {
+        if(rainbow!=null&&!rainbow.isRecycled())return rainbow;
+        final int size=256;
+        Bitmap image=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(image);
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        paint.setShader(new SweepGradient(size/2f,size/2f,
+            new int[]{0xffff4b79,0xffffa143,0xffffe86a,0xff55f1a3,
+                      0xff49d7ff,0xff717bff,0xffd767ff,0xffff4b79},null));
+        // Layered translucent strokes imitate a neon glow while preserving
+        // the centre of the user's photo.
+        RectF edge=new RectF(6,6,size-6,size-6);
+        paint.setStrokeWidth(17);paint.setAlpha(38);
+        canvas.drawRoundRect(edge,40,40,paint);
+        paint.setStrokeWidth(11);paint.setAlpha(95);
+        canvas.drawRoundRect(edge,40,40,paint);
+        paint.setStrokeWidth(6);paint.setAlpha(255);
+        canvas.drawRoundRect(edge,40,40,paint);
+        paint.setStrokeWidth(2);paint.setAlpha(235);
+        paint.setShader(null);paint.setColor(0xfffdf5ff);paint.setAlpha(155);
+        canvas.drawRoundRect(new RectF(6,6,size-6,size-6),40,40,paint);
+        rainbow=image;return image;
+    }
     static void updateAll(Context c) {
         AppWidgetManager m=AppWidgetManager.getInstance(c);
         int[] ids=m.getAppWidgetIds(new ComponentName(c,MiniChatWidgetProvider.class));
@@ -23,7 +55,11 @@ public final class MiniChatWidgetProvider extends AppWidgetProvider {
         v.setViewVisibility(R.id.mini_icon,b==null?View.VISIBLE:View.GONE);
         if(b!=null) v.setImageViewBitmap(R.id.mini_photo,b);
         int count=MiniChatStore.count();
-        v.setViewVisibility(R.id.mini_badge,MiniChatStore.showCount(c)&&count>0?View.VISIBLE:View.GONE);
+        boolean indicators=MiniChatStore.showCount(c);
+        v.setViewVisibility(R.id.mini_badge,indicators&&count>0?View.VISIBLE:View.GONE);
+        boolean rainbow=indicators&&count>=2;
+        v.setViewVisibility(R.id.mini_rainbow,rainbow?View.VISIBLE:View.GONE);
+        if(rainbow) v.setImageViewBitmap(R.id.mini_rainbow,rainbowFrame());
         Intent i=new Intent(c,MiniChatActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         v.setOnClickPendingIntent(R.id.mini_root,PendingIntent.getActivity(c,714,i,
