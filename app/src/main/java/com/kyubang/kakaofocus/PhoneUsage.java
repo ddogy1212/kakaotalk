@@ -4,8 +4,6 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
-import android.appwidget.AppWidgetManager;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
@@ -87,17 +85,14 @@ final class PhoneUsage {
     static void schedule(Context c){
         AlarmManager a=c.getSystemService(AlarmManager.class);
         if(a==null)return;
-        AppWidgetManager w=AppWidgetManager.getInstance(c);
-        boolean widget=w.getAppWidgetIds(new ComponentName(c,MiniChatWidgetProvider.class)).length>0;
         try{
-            if(enabled(c)&&permitted(c)&&(widget||StudyNotice.enabled(c)))
+            if(enabled(c)&&permitted(c)&&StudyNotice.enabled(c))
                 a.setInexactRepeating(AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+15*MINUTE,15*MINUTE,alarm(c));
             else a.cancel(alarm(c));
         }catch(RuntimeException ignored){}
     }
     static void refresh(Context c){
         invalidate();
-        try{MiniChatWidgetProvider.updateAll(c);}catch(RuntimeException ignored){}
         StudyNotice.refresh(c);
     }
 }
