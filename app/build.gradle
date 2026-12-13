@@ -17,8 +17,8 @@ android {
         minSdk 26
         targetSdk 34
         // Increase versionCode by >=1 for EACH subsequent installed update.
-        versionCode 32
-        versionName '3.5.0'
+        versionCode 33
+        versionName '3.5.1'
     }
 
     signingConfigs {

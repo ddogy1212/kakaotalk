@@ -39,15 +39,36 @@ final class StudyNotice {
         return PendingIntent.getBroadcast(c,id,new Intent(c,StudyNoticeReceiver.class).setAction(action),
                 PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     }
+    // Keep the existing channel ID so the user's notification preferences
+    // and any manually granted DND exception survive an update.
+    static void ensureChannel(Context c){
+        NotificationManager m=c.getSystemService(NotificationManager.class);
+        if(m==null||m.getNotificationChannel(CHANNEL)!=null)return;
+        NotificationChannel channel=new NotificationChannel(CHANNEL,"수능 고정 알림",NotificationManager.IMPORTANCE_LOW);
+        channel.setDescription("소리 없이 수능 D-day와 공부 문구를 표시합니다.");
+        channel.setSound(null,null);channel.enableVibration(false);channel.setShowBadge(false);
+        m.createNotificationChannel(channel);
+    }
+    static String dndStatus(Context c){
+        NotificationManager m=c.getSystemService(NotificationManager.class);
+        if(m==null)return "방해금지 상태 확인 불가";
+        NotificationChannel channel=m.getNotificationChannel(CHANNEL);
+        boolean bypass=channel!=null&&channel.canBypassDnd();
+        int filter=m.getCurrentInterruptionFilter();
+        if(filter==NotificationManager.INTERRUPTION_FILTER_ALL)
+            return bypass?"방해금지 꺼짐 · 알림 예외 설정됨":"방해금지 꺼짐 · 필요 시 예외 설정";
+        if(filter==NotificationManager.INTERRUPTION_FILTER_PRIORITY&&bypass)
+            return "방해금지 켜짐 · 채널 예외 설정됨 (시스템 정책에 따라 표시)";
+        if(filter==NotificationManager.INTERRUPTION_FILTER_NONE||filter==NotificationManager.INTERRUPTION_FILTER_ALARMS)
+            return "방해금지 제한 모드 · 시스템에서 앱 알림 예외를 허용해야 해.";
+        return "방해금지 켜짐 · 수능 알림 예외와 알림 숨기기 설정을 확인해 줘.";
+    }
     static void refresh(Context c){
         if(!enabled(c))return;
         NotificationManager m=c.getSystemService(NotificationManager.class);
         if(m==null)return;
         try {
-            NotificationChannel channel=new NotificationChannel(CHANNEL,"수능 고정 알림",NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("소리 없이 수능 D-day와 공부 문구를 표시합니다.");
-            channel.setSound(null,null);channel.enableVibration(false);channel.setShowBadge(false);
-            m.createNotificationChannel(channel);
+            ensureChannel(c);
             if(allowed(c)){
                 RemoteViews row=new RemoteViews(c.getPackageName(),R.layout.notification_study);
                 row.setTextViewText(R.id.study_day,label());
