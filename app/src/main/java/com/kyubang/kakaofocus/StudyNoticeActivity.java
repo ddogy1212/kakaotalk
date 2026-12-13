@@ -61,7 +61,7 @@ public final class StudyNoticeActivity extends Activity {
         add(page,text("수능 고정 알림의 '방해금지 무시'를 켜 줘. 메뉴가 없으면 아래 방해금지 설정에서 앱 알림에 카톡 한눈에 정식을 추가해. 알림 방식은 무음으로 유지해.",12,0xff67515f),5);
         Button dndSettings=new Button(this);dndSettings.setAllCaps(false);
         dndSettings.setText("갤럭시 방해금지 예외 설정");add(page,dndSettings,8);
-        dndSettings.setOnClickListener(v->openSettings(new Intent(Settings.ACTION_ZEN_MODE_SETTINGS)));
+        dndSettings.setOnClickListener(v->openSettings(new Intent("android.settings.ZEN_MODE_SETTINGS")));
         add(page,text("예외를 허용해도 안 보이면 방해금지 > 알림 숨기기 > 알림창에서 숨기기(또는 모두 숨기기)를 확인해. 해당 설정을 끄면 다른 무음 알림도 보일 수 있어.",12,0xff67515f),5);
         Button settings=new Button(this);settings.setAllCaps(false);settings.setText("시스템 알림 권한 설정");add(page,settings,8);
         settings.setOnClickListener(v->openSettings(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
