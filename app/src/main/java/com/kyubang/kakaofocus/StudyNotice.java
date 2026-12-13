@@ -1,0 +1,86 @@
+package com.kyubang.kakaofocus;
+
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.widget.RemoteViews;
+import java.time.LocalDate;
+import java.time.ZoneId;
+
+final class StudyNotice {
+    static final String ACTION_REFRESH="com.kyubang.kakaofocus.STUDY_NOTICE_REFRESH";
+    static final String ACTION_DISMISS="com.kyubang.kakaofocus.STUDY_NOTICE_DISMISS";
+    static final String CHANNEL="study_countdown_v1";
+    static final int ID=9041;
+    static final String MESSAGE="벌써 포기하는거냐 공부해라";
+    static final String PREF="study_notice_settings";
+    private StudyNotice(){}
+    static boolean enabled(Context c){return c.getSharedPreferences(PREF,0).getBoolean("enabled",false);}
+    static String label(){return ExamDay.label().replace("수능 ","수능까지 ");}
+    static void enable(Context c,boolean enabled){
+        c.getSharedPreferences(PREF,0).edit().putBoolean("enabled",enabled).apply();
+        if(enabled) refresh(c); else stop(c);
+    }
+    static boolean allowed(Context c){
+        NotificationManager m=c.getSystemService(NotificationManager.class);
+        if(m==null||!m.areNotificationsEnabled())return false;
+        if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return false;
+        NotificationChannel channel=m.getNotificationChannel(CHANNEL);
+        return channel==null||channel.getImportance()!=NotificationManager.IMPORTANCE_NONE;
+    }
+    private static PendingIntent broadcast(Context c,String action,int id){
+        return PendingIntent.getBroadcast(c,id,new Intent(c,StudyNoticeReceiver.class).setAction(action),
+                PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    }
+    static void refresh(Context c){
+        if(!enabled(c))return;
+        NotificationManager m=c.getSystemService(NotificationManager.class);
+        if(m==null)return;
+        try {
+            NotificationChannel channel=new NotificationChannel(CHANNEL,"수능 고정 알림",NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("소리 없이 수능 D-day와 공부 문구를 표시합니다.");
+            channel.setSound(null,null);channel.enableVibration(false);channel.setShowBadge(false);
+            m.createNotificationChannel(channel);
+            if(allowed(c)){
+                RemoteViews row=new RemoteViews(c.getPackageName(),R.layout.notification_study);
+                row.setTextViewText(R.id.study_day,label());
+                row.setTextViewText(R.id.study_message,MESSAGE);
+                Intent settings=new Intent(c,StudyNoticeActivity.class);
+                PendingIntent open=PendingIntent.getActivity(c,9042,settings,
+                    PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                Notification n=new Notification.Builder(c,CHANNEL)
+                    .setSmallIcon(R.drawable.ic_study_notice)
+                    .setContentTitle(label()).setContentText(MESSAGE)
+                    .setCustomContentView(row).setCustomBigContentView(row)
+                    .setStyle(new Notification.DecoratedCustomViewStyle())
+                    .setContentIntent(open).setDeleteIntent(broadcast(c,ACTION_DISMISS,9043))
+                    .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true)
+                    .setShowWhen(false).setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .setCategory(Notification.CATEGORY_REMINDER).build();
+                m.notify(ID,n);
+            }
+        }catch(RuntimeException ignored){}
+        schedule(c);
+    }
+    private static void schedule(Context c){
+        if(!enabled(c))return;
+        AlarmManager am=c.getSystemService(AlarmManager.class);
+        if(am==null)return;
+        ZoneId korea=ZoneId.of("Asia/Seoul");
+        long next=LocalDate.now(korea).plusDays(1).atStartOfDay(korea).plusMinutes(1).toInstant().toEpochMilli();
+        try{am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next,broadcast(c,ACTION_REFRESH,9044));}catch(RuntimeException ignored){}
+    }
+    private static void stop(Context c){
+        NotificationManager m=c.getSystemService(NotificationManager.class);
+        if(m!=null)m.cancel(ID);
+        AlarmManager am=c.getSystemService(AlarmManager.class);
+        if(am!=null)am.cancel(broadcast(c,ACTION_REFRESH,9044));
+    }
+}
