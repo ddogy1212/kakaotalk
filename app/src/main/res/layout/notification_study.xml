@@ -16,8 +16,13 @@
     <LinearLayout android:layout_width="1dp" android:layout_height="24dp"
         android:layout_marginStart="5dp" android:layout_marginEnd="8dp"
         android:background="#36FFFFFF" />
-    <TextView android:id="@+id/study_message" android:layout_width="0dp" android:layout_height="wrap_content"
-        android:layout_weight="1.7" android:gravity="end|center_vertical"
-        android:textColor="#FFF5EFF8" android:textSize="12sp" android:fontFamily="sans-serif-medium"
-        android:maxLines="2" android:includeFontPadding="false"/>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1.7" android:orientation="vertical" android:gravity="end">
+        <TextView android:id="@+id/study_usage" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="end" android:textColor="#FFC7BFF2" android:textSize="10sp"
+            android:maxLines="1" android:includeFontPadding="false"/>
+        <TextView android:id="@+id/study_message" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="end|center_vertical" android:textColor="#FFF5EFF8" android:textSize="11sp"
+            android:fontFamily="sans-serif-medium" android:maxLines="2" android:includeFontPadding="false"/>
+    </LinearLayout>
 </LinearLayout>

@@ -28,6 +28,7 @@ final class StudyNotice {
     static void enable(Context c,boolean enabled){
         c.getSharedPreferences(PREF,0).edit().putBoolean("enabled",enabled).apply();
         if(enabled) refresh(c); else stop(c);
+        PhoneUsage.schedule(c);
     }
     static boolean allowed(Context c){
         NotificationManager m=c.getSystemService(NotificationManager.class);
@@ -74,6 +75,11 @@ final class StudyNotice {
                 RemoteViews row=new RemoteViews(c.getPackageName(),R.layout.notification_study);
                 row.setTextViewText(R.id.study_day,countdown());
                 row.setTextViewText(R.id.study_message,MESSAGE);
+                long usage=PhoneUsage.today(c);
+                boolean show=PhoneUsage.enabled(c);
+                row.setViewVisibility(R.id.study_usage,show?android.view.View.VISIBLE:android.view.View.GONE);
+                row.setTextViewText(R.id.study_usage,usage>=0?"오늘 "+PhoneUsage.format(usage):"사용 기록 확인 필요");
+                row.setTextColor(R.id.study_usage,usage>=0?PhoneUsage.color(PhoneUsage.level(c,usage)):0xffc7bff2);
                 Intent settings=new Intent(c,StudyNoticeActivity.class);
                 PendingIntent open=PendingIntent.getActivity(c,9042,settings,
                     PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);

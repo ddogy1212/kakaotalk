@@ -732,7 +732,8 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        StudyNotice.refresh(this);
+        PhoneUsage.schedule(this);
+        PhoneUsage.refresh(this);
         RecoveryScheduler.scheduleIfWidgets(this);
         ExamDay.schedule(this);
         NotificationWatcher.reconnectIfNeeded(this);

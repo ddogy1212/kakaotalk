@@ -12,7 +12,9 @@ import android.view.Gravity;
 import android.widget.*;
 
 public final class StudyNoticeActivity extends Activity {
-    private TextView state,day,dnd;
+    private TextView state,day,dnd,usagePreview,usageState,goalLabel;
+    private CheckBox usageToggle;
+    private SeekBar goalBar;
     private Button toggle;
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private TextView text(String s,int size,int color){
@@ -36,6 +38,7 @@ public final class StudyNoticeActivity extends Activity {
         day.setText(StudyNotice.countdown());
         TextView msg=preview.findViewById(R.id.study_message);
         msg.setText(StudyNotice.MESSAGE);
+        usagePreview=preview.findViewById(R.id.study_usage);
         add(page,preview,20);
         state=text("",14,0xff483744);add(page,state,16);
         toggle=new Button(this);toggle.setAllCaps(false);add(page,toggle,8);
@@ -46,6 +49,28 @@ public final class StudyNoticeActivity extends Activity {
             }
             StudyNotice.enable(this,true);render();
         });
+        TextView usageHeading=text("오늘 휴대폰 사용 시간",18,0xffb93478);
+        usageHeading.setTypeface(null,Typeface.BOLD);add(page,usageHeading,22);
+        usageToggle=new CheckBox(this);usageToggle.setText("고정 알림과 사진 위젯에 사용 시간 표시");
+        usageToggle.setChecked(PhoneUsage.enabled(this));add(page,usageToggle,6);
+        usageState=text("",13,0xff483744);add(page,usageState,8);
+        Button access=new Button(this);access.setAllCaps(false);access.setText("사용 기록 접근 권한");add(page,access,6);
+        access.setOnClickListener(v->openSettings(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
+        goalLabel=text("",14,0xff483744);add(page,goalLabel,12);
+        goalBar=new SeekBar(this);goalBar.setMax(14);goalBar.setProgress((PhoneUsage.goal(this)-60)/30);add(page,goalBar,0);
+        usageToggle.setOnCheckedChangeListener((v,checked)->{
+            PhoneUsage.configure(this,checked,60+30*goalBar.getProgress());render();
+        });
+        goalBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar bar,int progress,boolean user){
+                goalLabel.setText("하루 색상 기준: "+PhoneUsage.format((60+30L*progress)*60000L));
+            }
+            public void onStartTrackingTouch(SeekBar bar){}
+            public void onStopTrackingTouch(SeekBar bar){
+                PhoneUsage.configure(StudyNoticeActivity.this,usageToggle.isChecked(),60+30*bar.getProgress());render();
+            }
+        });
+        add(page,text("기준 시간의 1/3 미만 초록, 1/3 이상 노랑, 2/3 이상 주황, 기준 이상 빨강. 새 메시지 2개 이상이면 기존 무지개 바깥 테두리도 유지해. 잠금화면을 포함한 화면 활성 시간의 추정치이며, 공부 앱 사용도 포함돼. 색상은 참고용이고 사용을 차단하지 않아.",12,0xff67515f),8);
         TextView dndHeading=text("방해금지 중에도 표시",18,0xffb93478);
         dndHeading.setTypeface(null,Typeface.BOLD);add(page,dndHeading,22);
         dnd=text("",13,0xff483744);add(page,dnd,8);
@@ -75,11 +100,20 @@ public final class StudyNoticeActivity extends Activity {
             catch(RuntimeException ignored){Toast.makeText(this,"휴대전화 설정에서 알림을 확인해 줘.",Toast.LENGTH_LONG).show();}
         }
     }
-    @Override protected void onResume(){super.onResume();StudyNotice.refresh(this);render();}
+    @Override protected void onResume(){super.onResume();PhoneUsage.schedule(this);PhoneUsage.refresh(this);render();}
     private void render(){
         if(state==null)return;
         day.setText(StudyNotice.countdown());
         if(dnd!=null)dnd.setText(StudyNotice.dndStatus(this));
+        long usage=PhoneUsage.today(this);
+        if(usagePreview!=null){
+            usagePreview.setVisibility(PhoneUsage.enabled(this)?android.view.View.VISIBLE:android.view.View.GONE);
+            usagePreview.setText(usage>=0?"오늘 "+PhoneUsage.format(usage):"사용 기록 확인 필요");
+            usagePreview.setTextColor(usage>=0?PhoneUsage.color(PhoneUsage.level(this,usage)):0xffc7bff2);
+        }
+        if(usageState!=null)usageState.setText(!PhoneUsage.enabled(this)?"사용 시간 표시 꺼짐":
+            !PhoneUsage.permitted(this)?"사용 기록 접근 권한 필요":usage<0?"아직 화면 기록을 읽을 수 없어":"오늘 전체 화면 활성 시간: "+PhoneUsage.format(usage));
+        if(goalLabel!=null)goalLabel.setText("하루 색상 기준: "+PhoneUsage.format(PhoneUsage.goal(this)*60000L));
         boolean on=StudyNotice.enabled(this);
         state.setText(!on?"고정 알림 꺼짐":StudyNotice.allowed(this)?"고정 알림 사용 중":"시스템 알림 권한 또는 채널 설정 필요");
         toggle.setText(on?"고정 알림 끄기":"고정 알림 켜기");
