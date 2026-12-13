@@ -24,6 +24,7 @@ final class StudyNotice {
     private StudyNotice(){}
     static boolean enabled(Context c){return c.getSharedPreferences(PREF,0).getBoolean("enabled",false);}
     static String label(){return ExamDay.label().replace("수능 ","수능까지 ");}
+    static String countdown(){return ExamDay.label().replace("수능 ","");}
     static void enable(Context c,boolean enabled){
         c.getSharedPreferences(PREF,0).edit().putBoolean("enabled",enabled).apply();
         if(enabled) refresh(c); else stop(c);
@@ -71,7 +72,7 @@ final class StudyNotice {
             ensureChannel(c);
             if(allowed(c)){
                 RemoteViews row=new RemoteViews(c.getPackageName(),R.layout.notification_study);
-                row.setTextViewText(R.id.study_day,label());
+                row.setTextViewText(R.id.study_day,countdown());
                 row.setTextViewText(R.id.study_message,MESSAGE);
                 Intent settings=new Intent(c,StudyNoticeActivity.class);
                 PendingIntent open=PendingIntent.getActivity(c,9042,settings,

@@ -31,13 +31,12 @@ public final class StudyNoticeActivity extends Activity {
         TextView heading=text("수능 고정 알림",25,0xffb93478);
         heading.setTypeface(null,Typeface.BOLD);add(page,heading,0);
         add(page,text("알림창에서 공부 목표를 바로 확인해.",14,0xff67515f),10);
-        LinearLayout preview=new LinearLayout(this);preview.setGravity(Gravity.CENTER_VERTICAL);
-        preview.setPadding(dp(14),dp(16),dp(14),dp(16));
-        GradientDrawable bg=new GradientDrawable();bg.setColor(0xff242426);bg.setCornerRadius(dp(18));preview.setBackground(bg);
-        day=text(StudyNotice.label(),16,0xffffffff);day.setTypeface(null,Typeface.BOLD);
-        preview.addView(day,new LinearLayout.LayoutParams(0,-2,1));
-        TextView msg=text(StudyNotice.MESSAGE,13,0xffece6ec);msg.setGravity(Gravity.END);
-        preview.addView(msg,new LinearLayout.LayoutParams(0,-2,1.5f));add(page,preview,20);
+        android.view.View preview=getLayoutInflater().inflate(R.layout.notification_study,page,false);
+        day=preview.findViewById(R.id.study_day);
+        day.setText(StudyNotice.countdown());
+        TextView msg=preview.findViewById(R.id.study_message);
+        msg.setText(StudyNotice.MESSAGE);
+        add(page,preview,20);
         state=text("",14,0xff483744);add(page,state,16);
         toggle=new Button(this);toggle.setAllCaps(false);add(page,toggle,8);
         toggle.setOnClickListener(v->{
@@ -79,7 +78,7 @@ public final class StudyNoticeActivity extends Activity {
     @Override protected void onResume(){super.onResume();StudyNotice.refresh(this);render();}
     private void render(){
         if(state==null)return;
-        day.setText(StudyNotice.label());
+        day.setText(StudyNotice.countdown());
         if(dnd!=null)dnd.setText(StudyNotice.dndStatus(this));
         boolean on=StudyNotice.enabled(this);
         state.setText(!on?"고정 알림 꺼짐":StudyNotice.allowed(this)?"고정 알림 사용 중":"시스템 알림 권한 또는 채널 설정 필요");
