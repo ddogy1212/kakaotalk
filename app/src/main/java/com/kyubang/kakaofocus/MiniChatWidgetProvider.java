@@ -57,7 +57,7 @@ public final class MiniChatWidgetProvider extends AppWidgetProvider {
         int count=MiniChatStore.count();
         boolean indicators=MiniChatStore.showCount(c);
         v.setViewVisibility(R.id.mini_badge,indicators&&count>0?View.VISIBLE:View.GONE);
-        boolean rainbow=indicators&&count>=2;
+        boolean rainbow=indicators&&count>=3;
         v.setViewVisibility(R.id.mini_rainbow,rainbow?View.VISIBLE:View.GONE);
         if(rainbow) v.setImageViewBitmap(R.id.mini_rainbow,rainbowFrame());
         Intent i=new Intent(c,MiniChatActivity.class);

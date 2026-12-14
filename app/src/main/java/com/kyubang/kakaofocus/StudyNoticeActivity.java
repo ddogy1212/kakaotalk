@@ -73,7 +73,7 @@ public final class StudyNoticeActivity extends Activity {
                 PhoneUsage.configure(StudyNoticeActivity.this,usageToggle.isChecked(),60+30*bar.getProgress());render();
             }
         });
-        add(page,text("기준 시간의 1/3 미만 초록, 1/3 이상 노랑, 2/3 이상 주황, 기준 이상 빨강. 색상은 수능 고정 알림의 사용 시간 글자에만 적용돼. 사진 위젯은 새 메시지 2개 이상일 때만 무지개 테두리가 표시돼. 열품타·EBSi 고교강의·대성마이맥 Player를 단독 사용한 시간은 자동 제외해. 다른 앱과 분할 화면으로 동시에 사용하면 한 번만 집계해. 잠금화면을 포함한 화면 활성 시간의 추정치야. 색상은 참고용이고 사용을 차단하지 않아.",12,0xff67515f),8);
+        add(page,text("기준 시간의 1/3 미만 초록, 1/3 이상 노랑, 2/3 이상 주황, 기준 이상 빨강. 색상은 수능 고정 알림의 사용 시간 글자에만 적용돼. 사진 위젯은 새 메시지 1~2개면 초록 점, 3개 이상이면 무지개 테두리가 표시돼. 열품타·EBSi 고교강의·대성마이맥 Player를 단독 사용한 시간은 자동 제외해. 다른 앱과 분할 화면으로 동시에 사용하면 한 번만 집계해. 잠금화면을 포함한 화면 활성 시간의 추정치야. 색상은 참고용이고 사용을 차단하지 않아.",12,0xff67515f),8);
         TextView dndHeading=text("방해금지 중에도 표시",18,0xffb93478);
         dndHeading.setTypeface(null,Typeface.BOLD);add(page,dndHeading,22);
         dnd=text("",13,0xff483744);add(page,dnd,8);

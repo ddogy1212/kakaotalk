@@ -44,7 +44,7 @@ public final class MiniChatSettingsActivity extends Activity {
         focusPreview=photoSlot("집중 차단 중",1,73);
         alertPreview=photoSlot("새 카톡 알림",2,74);
         autoClose=new CheckBox(this);autoClose.setText("답장 후 자동 닫기");autoClose.setChecked(MiniChatStore.autoClose(this));add(autoClose,10);
-        count=new CheckBox(this);count.setText("새 알림 표시 (초록불 · 2개 이상 무지개 테두리)");count.setChecked(MiniChatStore.showCount(this));add(count,2);
+        count=new CheckBox(this);count.setText("새 알림 표시 (초록불 · 3개 이상 무지개 테두리)");count.setChecked(MiniChatStore.showCount(this));add(count,2);
         opacity=slider("팝업 불투명도",50,100,MiniChatStore.opacity(this),"%");
         font=slider("글씨 크기",10,22,MiniChatStore.font(this),"sp");
         width=slider("팝업 너비",60,95,MiniChatStore.width(this),"%");
