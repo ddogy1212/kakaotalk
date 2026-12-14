@@ -11,7 +11,7 @@ import android.os.SystemClock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
-/** Device-local interactive-screen duration, not a sum of individual app times.
+/** Device-local interactive-screen duration excluding selected study apps.
  * No package names, app histories or message contents are retained by this feature. */
 final class PhoneUsage {
     static final String ACTION="com.kyubang.kakaofocus.REFRESH_PHONE_USAGE";
@@ -39,6 +39,19 @@ final class PhoneUsage {
         long result=read(c,midnight,now);
         cacheDay=midnight;cacheAt=elapsed;cacheValue=result;return result;
     }
+    private static boolean excluded(String pkg){
+        return "com.pallo.passiontimerscoped".equals(pkg)
+                ||"com.pallo.passiontimer".equals(pkg)
+                ||"com.coden.android.ebs".equals(pkg)
+                ||"com.ds.mimacstudy.smartnplayer".equals(pkg);
+    }
+    // Count each wall-clock interval once. An excluded app only suppresses
+    // time when it is the only resumed app (split-screen non-study still counts).
+    private static boolean countable(java.util.Map<String,String> active,boolean locked){
+        if(locked||active.isEmpty())return true;
+        for(String pkg:active.values())if(!excluded(pkg))return true;
+        return false;
+    }
     private static long read(Context c,long midnight,long now){
         try {
             UsageStatsManager m=c.getSystemService(UsageStatsManager.class);
@@ -46,24 +59,44 @@ final class PhoneUsage {
             UsageEvents events=m.queryEvents(Math.max(0,midnight-24L*60L*MINUTE),now);
             if(events==null)return -1;
             UsageEvents.Event e=new UsageEvents.Event();
-            boolean known=false,on=false;
-            long from=midnight,total=0;
+            boolean known=false,on=false,locked=false;
+            long last=midnight,total=0;
+            java.util.Map<String,String> active=new java.util.HashMap<>();
             while(events.hasNextEvent()){
                 events.getNextEvent(e);
                 long at=e.getTimeStamp();
-                int t=e.getEventType();
                 if(at>now)continue;
-                boolean starts=t==UsageEvents.Event.SCREEN_INTERACTIVE;
-                boolean stops=t==UsageEvents.Event.SCREEN_NON_INTERACTIVE||t==UsageEvents.Event.DEVICE_SHUTDOWN||t==UsageEvents.Event.DEVICE_STARTUP;
-                if(!starts&&!stops)continue;
-                if(at<midnight){known=true;on=starts;from=midnight;continue;}
-                if(!known){known=true;on=false;from=at;}
-                if(starts&&!on){on=true;from=at;}
-                else if(stops&&on){total+=Math.max(0,at-Math.max(midnight,from));on=false;}
+                int t=e.getEventType();
+                boolean start=t==UsageEvents.Event.SCREEN_INTERACTIVE;
+                boolean stop=t==UsageEvents.Event.SCREEN_NON_INTERACTIVE;
+                boolean reset=t==UsageEvents.Event.DEVICE_SHUTDOWN||t==UsageEvents.Event.DEVICE_STARTUP;
+                boolean resume=t==UsageEvents.Event.ACTIVITY_RESUMED;
+                boolean pause=t==UsageEvents.Event.ACTIVITY_PAUSED;
+                boolean lock=t==UsageEvents.Event.KEYGUARD_SHOWN;
+                boolean unlock=t==UsageEvents.Event.KEYGUARD_HIDDEN;
+                if(!start&&!stop&&!reset&&!resume&&!pause&&!lock&&!unlock)continue;
+                if(at>=midnight){
+                    if(known&&on&&countable(active,locked))total+=Math.max(0,at-last);
+                    last=Math.max(last,at);
+                }
+                if(start){known=true;on=true;}
+                else if(stop){known=true;on=false;}
+                else if(reset){known=true;on=false;locked=false;active.clear();}
+                else if(lock){locked=true;}
+                else if(unlock){locked=false;}
+                else {
+                    String pkg=e.getPackageName();
+                    if(pkg==null)continue;
+                    String key=pkg+"|"+String.valueOf(e.getClassName());
+                    if(resume){
+                        // Older Android releases only support a single resumed activity.
+                        if(Build.VERSION.SDK_INT<29)active.clear();
+                        active.put(key,pkg);
+                    }else active.remove(key);
+                }
             }
             if(!known)return -1;
-            // The current open interval is estimated from the last recorded transition.
-            if(on)total+=Math.max(0,now-Math.max(midnight,from));
+            if(on&&countable(active,locked))total+=Math.max(0,now-last);
             return Math.min(Math.max(0,now-midnight),Math.max(0,total));
         }catch(RuntimeException e){return -1;}
     }
