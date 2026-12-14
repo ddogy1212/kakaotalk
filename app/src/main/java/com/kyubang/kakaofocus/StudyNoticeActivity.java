@@ -112,10 +112,10 @@ public final class StudyNoticeActivity extends Activity {
         long usage=report.available?report.total:-1;
         if(previewTimeline!=null){
             previewTimeline.setVisibility(report.available?android.view.View.VISIBLE:android.view.View.GONE);
-            if(report.available)previewTimeline.setImageBitmap(PhoneUsage.timeline(report,false));
+            if(report.available)previewTimeline.setImageBitmap(PhoneUsage.compactTimeline(report));
         }
         if(previewMessage!=null)previewMessage.setText(report.available&&report.streak>=20*60000L?
-            "연속 "+PhoneUsage.format(report.streak)+" · 잠깐 확인":StudyNotice.MESSAGE);
+            "연속 사용 "+PhoneUsage.format(report.streak):StudyNotice.MESSAGE);
         if(usagePreview!=null){
             usagePreview.setVisibility(PhoneUsage.enabled(this)?android.view.View.VISIBLE:android.view.View.GONE);
             usagePreview.setText(usage>=0?"오늘 "+PhoneUsage.format(usage):"사용 기록 확인 필요");

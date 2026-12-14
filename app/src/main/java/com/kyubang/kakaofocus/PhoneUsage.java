@@ -157,10 +157,14 @@ final class PhoneUsage {
         return n>=60?(n/60)+"h "+(n%60)+"m":n+"m";
     }
     static Bitmap timeline(Report r,boolean labels){
-        int w=720,h=labels?88:28;
+        return timeline(r,labels,false);
+    }
+    static Bitmap compactTimeline(Report r){return timeline(r,true,true);}
+    private static Bitmap timeline(Report r,boolean labels,boolean compact){
+        int w=720,h=compact?52:labels?88:28;
         Bitmap bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         Canvas c=new Canvas(bitmap);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-        float cell=w/24f,top=labels?4:2,bottom=labels?55:26;
+        float cell=w/24f,top=compact?2:labels?4:2,bottom=compact?22:labels?55:26;
         for(int i=0;i<24;i++){
             float x=i*cell+2,right=(i+1)*cell-2;
             p.setColor(0xff45444f);c.drawRoundRect(x,top,right,bottom,4,4,p);
@@ -170,7 +174,13 @@ final class PhoneUsage {
             if(study>0){p.setColor(0xff64cbb2);c.drawRoundRect(x,top,x+width*study,bottom,3,3,p);}
             if(use>0){p.setColor(0xfff2a6c7);c.drawRoundRect(x+width*study,top,Math.min(right,x+width*(study+use)),bottom,3,3,p);}
         }
-        if(labels){p.setColor(0xffd5cbdc);p.setTextSize(23);p.setTextAlign(Paint.Align.LEFT);c.drawText("00",2,82,p);p.setTextAlign(Paint.Align.CENTER);c.drawText("06",w/4f,82,p);c.drawText("12",w/2f,82,p);c.drawText("18",w*3/4f,82,p);p.setTextAlign(Paint.Align.RIGHT);c.drawText("24",w-2,82,p);}
+        if(labels){
+            float y=compact?49:82;
+            p.setColor(0xffe3dce8);p.setTextSize(compact?28:25);
+            p.setTextAlign(Paint.Align.LEFT);c.drawText("00",2,y,p);
+            p.setTextAlign(Paint.Align.CENTER);c.drawText("06",w/4f,y,p);c.drawText("12",w/2f,y,p);c.drawText("18",w*3/4f,y,p);
+            p.setTextAlign(Paint.Align.RIGHT);c.drawText("24",w-2,y,p);
+        }
         return bitmap;
     }
     static String format(long ms){
