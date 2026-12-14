@@ -12,7 +12,8 @@ import android.view.Gravity;
 import android.widget.*;
 
 public final class StudyNoticeActivity extends Activity {
-    private TextView state,day,dnd,usagePreview,usageState,goalLabel;
+    private TextView state,day,dnd,usagePreview,usageState,goalLabel,previewMessage;
+    private ImageView previewTimeline;
     private CheckBox usageToggle;
     private SeekBar goalBar;
     private Button toggle;
@@ -37,7 +38,7 @@ public final class StudyNoticeActivity extends Activity {
         day=preview.findViewById(R.id.study_day);
         day.setText(StudyNotice.countdown());
         TextView msg=preview.findViewById(R.id.study_message);
-        msg.setText(StudyNotice.MESSAGE);
+        msg.setText(StudyNotice.MESSAGE);previewMessage=msg;previewTimeline=preview.findViewById(R.id.study_timeline);
         usagePreview=preview.findViewById(R.id.study_usage);
         add(page,preview,20);
         state=text("",14,0xff483744);add(page,state,16);
@@ -54,6 +55,8 @@ public final class StudyNoticeActivity extends Activity {
         usageToggle=new CheckBox(this);usageToggle.setText("수능 고정 알림에 사용 시간 표시");
         usageToggle.setChecked(PhoneUsage.enabled(this));add(page,usageToggle,6);
         usageState=text("",13,0xff483744);add(page,usageState,8);
+        Button analysis=new Button(this);analysis.setAllCaps(false);analysis.setText("📊 휴대폰 사용 습관 분석");add(page,analysis,8);
+        analysis.setOnClickListener(v->startActivity(new Intent(this,PhoneUsageActivity.class)));
         Button access=new Button(this);access.setAllCaps(false);access.setText("사용 기록 접근 권한");add(page,access,6);
         access.setOnClickListener(v->openSettings(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
         goalLabel=text("",14,0xff483744);add(page,goalLabel,12);
@@ -105,7 +108,14 @@ public final class StudyNoticeActivity extends Activity {
         if(state==null)return;
         day.setText(StudyNotice.countdown());
         if(dnd!=null)dnd.setText(StudyNotice.dndStatus(this));
-        long usage=PhoneUsage.today(this);
+        PhoneUsage.Report report=PhoneUsage.enabled(this)?PhoneUsage.report(this):new PhoneUsage.Report();
+        long usage=report.available?report.total:-1;
+        if(previewTimeline!=null){
+            previewTimeline.setVisibility(report.available?android.view.View.VISIBLE:android.view.View.GONE);
+            if(report.available)previewTimeline.setImageBitmap(PhoneUsage.timeline(report,false));
+        }
+        if(previewMessage!=null)previewMessage.setText(report.available&&report.streak>=20*60000L?
+            "연속 "+PhoneUsage.format(report.streak)+" · 잠깐 확인":StudyNotice.MESSAGE);
         if(usagePreview!=null){
             usagePreview.setVisibility(PhoneUsage.enabled(this)?android.view.View.VISIBLE:android.view.View.GONE);
             usagePreview.setText(usage>=0?"오늘 "+PhoneUsage.format(usage):"사용 기록 확인 필요");

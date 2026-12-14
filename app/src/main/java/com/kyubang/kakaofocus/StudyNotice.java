@@ -75,18 +75,34 @@ final class StudyNotice {
                 RemoteViews row=new RemoteViews(c.getPackageName(),R.layout.notification_study);
                 row.setTextViewText(R.id.study_day,countdown());
                 row.setTextViewText(R.id.study_message,MESSAGE);
-                long usage=PhoneUsage.today(c);
+                PhoneUsage.Report report=PhoneUsage.enabled(c)?PhoneUsage.report(c):new PhoneUsage.Report();
+                long usage=report.available?report.total:-1;
                 boolean show=PhoneUsage.enabled(c);
+                boolean hasUsage=show&&report.available;
+                boolean warn=hasUsage&&report.streak>=20*60000L;
+                if(warn)row.setTextViewText(R.id.study_message,"연속 "+PhoneUsage.format(report.streak)+" · 잠깐 확인");
+                row.setViewVisibility(R.id.study_timeline,hasUsage?android.view.View.VISIBLE:android.view.View.GONE);
+                if(hasUsage)row.setImageViewBitmap(R.id.study_timeline,PhoneUsage.timeline(report,false));
                 row.setViewVisibility(R.id.study_usage,show?android.view.View.VISIBLE:android.view.View.GONE);
                 row.setTextViewText(R.id.study_usage,usage>=0?"오늘 "+PhoneUsage.format(usage):"사용 기록 확인 필요");
                 row.setTextColor(R.id.study_usage,usage>=0?PhoneUsage.color(PhoneUsage.level(c,usage)):0xffc7bff2);
+                RemoteViews expanded=new RemoteViews(c.getPackageName(),R.layout.notification_study_expanded);
+                expanded.setTextViewText(R.id.study_big_day,label());
+                expanded.setTextViewText(R.id.study_big_usage,hasUsage?"오늘 "+PhoneUsage.format(usage):"사용 기록 확인 필요");
+                expanded.setTextColor(R.id.study_big_usage,hasUsage?PhoneUsage.color(PhoneUsage.level(c,usage)):0xffc7bff2);
+                expanded.setTextViewText(R.id.study_big_streak,warn?"연속 사용 "+PhoneUsage.format(report.streak):"연속 사용 20분 이상부터 표시");
+                expanded.setViewVisibility(R.id.study_big_usage,show?android.view.View.VISIBLE:android.view.View.GONE);
+                expanded.setViewVisibility(R.id.study_big_streak,show?android.view.View.VISIBLE:android.view.View.GONE);
+                expanded.setViewVisibility(R.id.study_big_timeline,hasUsage?android.view.View.VISIBLE:android.view.View.GONE);
+                expanded.setViewVisibility(R.id.study_big_legend,hasUsage?android.view.View.VISIBLE:android.view.View.GONE);
+                if(hasUsage)expanded.setImageViewBitmap(R.id.study_big_timeline,PhoneUsage.timeline(report,true));
                 Intent settings=new Intent(c,StudyNoticeActivity.class);
                 PendingIntent open=PendingIntent.getActivity(c,9042,settings,
                     PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
                 Notification n=new Notification.Builder(c,CHANNEL)
                     .setSmallIcon(R.drawable.ic_study_notice)
                     .setContentTitle(label()).setContentText(MESSAGE)
-                    .setCustomContentView(row).setCustomBigContentView(row)
+                    .setCustomContentView(row).setCustomBigContentView(expanded)
                     .setStyle(new Notification.DecoratedCustomViewStyle())
                     .setContentIntent(open).setDeleteIntent(broadcast(c,ACTION_DISMISS,9043))
                     .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true)

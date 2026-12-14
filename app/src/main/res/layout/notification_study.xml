@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:minHeight="44dp" android:orientation="horizontal" android:gravity="center_vertical"
+    android:minHeight="44dp" android:orientation="vertical" android:gravity="center_vertical"
     android:background="@drawable/study_rainbow_frame"
-    android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingTop="4dp" android:paddingBottom="4dp">
+    android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingTop="3dp" android:paddingBottom="3dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
         android:layout_weight="1" android:orientation="vertical">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -25,4 +26,6 @@
             android:gravity="end|center_vertical" android:textColor="#FFF5EFF8" android:textSize="11sp"
             android:fontFamily="sans-serif-medium" android:maxLines="2" android:includeFontPadding="false"/>
     </LinearLayout>
+    </LinearLayout>
+    <ImageView android:id="@+id/study_timeline" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="1dp" android:scaleType="fitXY" android:contentDescription="오늘 시간대별 사용 기록" android:visibility="gone"/>
 </LinearLayout>

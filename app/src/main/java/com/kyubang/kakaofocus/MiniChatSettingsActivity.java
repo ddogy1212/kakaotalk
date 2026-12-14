@@ -16,7 +16,7 @@ public final class MiniChatSettingsActivity extends Activity {
     private final int ink=0xff34232f,pink=0xffb93478;
     private LinearLayout page;
     private TextView binding;
-    private ImageView preview;
+    private ImageView preview,focusPreview,alertPreview;
     private CheckBox autoClose,count;
     private SeekBar opacity,font,width;
     private int dp(float d){return Math.round(d*getResources().getDisplayMetrics().density);}
@@ -39,6 +39,10 @@ public final class MiniChatSettingsActivity extends Activity {
         LinearLayout.LayoutParams pv=new LinearLayout.LayoutParams(dp(86),dp(86));pv.gravity=Gravity.CENTER;pv.topMargin=dp(8);page.addView(preview,pv);
         button("사진 선택 (정사각형 중앙 맞춤)",()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,72);});
         button("사진 초기화",()->{MiniChatStore.removePhoto(this);refresh();});
+        add(text("상황별 스마트 사진",18),18);
+        add(text("새 알림 사진 > 집중 차단 사진 > 기본 사진 순서로 적용돼. 사진을 지정하지 않으면 기본 사진을 사용해.",12),5);
+        focusPreview=photoSlot("집중 차단 중",1,73);
+        alertPreview=photoSlot("새 카톡 알림",2,74);
         autoClose=new CheckBox(this);autoClose.setText("답장 후 자동 닫기");autoClose.setChecked(MiniChatStore.autoClose(this));add(autoClose,10);
         count=new CheckBox(this);count.setText("새 알림 표시 (초록불 · 2개 이상 무지개 테두리)");count.setChecked(MiniChatStore.showCount(this));add(count,2);
         opacity=slider("팝업 불투명도",50,100,MiniChatStore.opacity(this),"%");
@@ -49,6 +53,20 @@ public final class MiniChatSettingsActivity extends Activity {
         button("현재 대화 기록 지우기",()->{MiniChatStore.clear();MiniChatWidgetProvider.updateAll(this);Toast.makeText(this,"기기 메모리 기록 삭제됨. 활성 알림은 다시 표시될 수 있어.",Toast.LENGTH_SHORT).show();});
         add(text("기록은 앱 프로세스의 메모리에만 보관되며 권한 해제나 재시작 시 사라질 수 있어. 전체 카톡 대화, 사진 전송, 읽음 여부 및 실제 전송 성공은 확인할 수 없어. 잠금 상태에서는 내용을 표시하지 않아.",12),12);
         refresh();
+    }
+    private ImageView photoSlot(String title,int slot,int request){
+        add(text(title,15),12);
+        ImageView iv=new ImageView(this);iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(76),dp(76));lp.gravity=Gravity.CENTER;page.addView(iv,lp);
+        GradientDrawable bg=new GradientDrawable();bg.setColor(0xff302831);bg.setCornerRadius(dp(15));iv.setBackground(bg);iv.setClipToOutline(true);
+        button(title+" 사진 선택",()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,request);});
+        button(title+" 사진 해제",()->{MiniChatStore.removePhoto(this,slot);refresh();});
+        return iv;
+    }
+    private void slotPreview(ImageView iv,int slot){
+        if(iv==null)return;
+        Bitmap b=MiniChatStore.bitmap(this,slot);
+        if(b==null)iv.setImageResource(android.R.drawable.ic_menu_gallery);else iv.setImageBitmap(b);
     }
     private SeekBar slider(String title,int min,int max,int value,String unit){
         TextView caption=text(title+" · "+value+unit,14);add(caption,10);
@@ -81,10 +99,11 @@ public final class MiniChatSettingsActivity extends Activity {
     private void refresh(){
         binding.setText(MiniChatStore.token(this).isEmpty()?"연결된 톡방 없음":"연결됨 · "+MiniChatStore.label(this));
         Bitmap b=MiniChatStore.bitmap(this);if(b==null)preview.setImageResource(android.R.drawable.ic_dialog_email);else preview.setImageBitmap(b);
+        slotPreview(focusPreview,1);slotPreview(alertPreview,2);
         MiniChatWidgetProvider.updateAll(this);
     }
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
-        if(req==72&&result==RESULT_OK&&data!=null){if(!MiniChatStore.savePhoto(this,data.getData()))Toast.makeText(this,"사진을 저장하지 못했어.",Toast.LENGTH_SHORT).show();refresh();}
+        if(req>=72&&req<=74&&result==RESULT_OK&&data!=null){if(!MiniChatStore.savePhoto(this,data.getData(),req-72))Toast.makeText(this,"사진을 저장하지 못했어.",Toast.LENGTH_SHORT).show();refresh();}
     }
 }

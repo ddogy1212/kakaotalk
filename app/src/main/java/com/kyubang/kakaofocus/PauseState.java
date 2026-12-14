@@ -72,6 +72,7 @@ final class PauseState {
                 .apply();
         scheduleExpiry(context);
         PauseWidgetProvider.updateAll(context);
+        MiniChatWidgetProvider.updateAll(context);
     }
 
     static void scheduleExpiry(Context context) {
@@ -96,6 +97,7 @@ final class PauseState {
         if (am != null) am.cancel(expirationIntent(context));
         prefs(context).edit().remove("pause_end_wall").apply();
         PauseWidgetProvider.updateAll(context);
+        MiniChatWidgetProvider.updateAll(context);
     }
 
     private static PendingIntent expirationIntent(Context context) {

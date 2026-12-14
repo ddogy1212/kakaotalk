@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="10dp" android:background="@drawable/study_rainbow_frame">
+    <TextView android:id="@+id/study_big_day" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="19sp" android:textStyle="bold" android:textColor="#FFFFFFFF"/>
+    <TextView android:id="@+id/study_big_usage" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#FFC7BFF2" android:layout_marginTop="3dp"/>
+    <TextView android:id="@+id/study_big_streak" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#FFF5EFF8"/>
+    <ImageView android:id="@+id/study_big_timeline" android:layout_width="match_parent" android:layout_height="34dp" android:scaleType="fitXY" android:layout_marginTop="5dp" android:contentDescription="시간대별 사용 기록"/>
+    <TextView android:id="@+id/study_big_legend" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="분홍 · 집계 시간   초록 · 제외 공부 앱" android:textSize="10sp" android:textColor="#FFD5CBDC"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="벌써 포기하는거냐 공부해라" android:textSize="11sp" android:textColor="#FFF5EFF8" android:layout_marginTop="5dp"/>
+</LinearLayout>

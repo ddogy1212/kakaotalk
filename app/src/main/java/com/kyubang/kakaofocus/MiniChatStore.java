@@ -55,14 +55,25 @@ final class MiniChatStore {
     static synchronized int count() { return unread.size(); }
     static synchronized void acknowledge() { unread.clear(); }
 
-    private static File photo(Context c) { return new File(c.getFilesDir(),"mini_chat_photo.jpg"); }
-    static Bitmap bitmap(Context c) { return BitmapFactory.decodeFile(photo(c).getAbsolutePath()); }
-    static void removePhoto(Context c) { photo(c).delete(); }
-    static boolean savePhoto(Context c, Uri uri) {
+    private static File photo(Context c,int slot) {
+        return new File(c.getFilesDir(),slot==1?"mini_focus_photo.jpg":slot==2?"mini_alert_photo.jpg":"mini_chat_photo.jpg");
+    }
+    static Bitmap bitmap(Context c){return bitmap(c,0);}
+    static Bitmap bitmap(Context c,int slot){return BitmapFactory.decodeFile(photo(c,slot).getAbsolutePath());}
+    static Bitmap widgetBitmap(Context c){
+        Bitmap b=null;
+        if(count()>0)b=bitmap(c,2);
+        if(b==null&&PauseState.active(c)&&PauseState.accessibilityEnabled(c))b=bitmap(c,1);
+        return b!=null?b:bitmap(c);
+    }
+    static void removePhoto(Context c){removePhoto(c,0);}
+    static void removePhoto(Context c,int slot){photo(c,slot).delete();}
+    static boolean savePhoto(Context c,Uri uri){return savePhoto(c,uri,0);}
+    static boolean savePhoto(Context c, Uri uri,int slot) {
         Bitmap input=PhotoStore.decodeForEdit(c,uri);
         if(input==null) return false;
         Bitmap square=null,small=null;
-        File tmp=new File(c.getFilesDir(),"mini_chat_photo.tmp");
+        File tmp=new File(c.getFilesDir(),"mini_chat_photo_"+slot+".tmp");
         try {
             int side=Math.min(input.getWidth(),input.getHeight());
             square=Bitmap.createBitmap(input,(input.getWidth()-side)/2,(input.getHeight()-side)/2,side,side);
@@ -70,7 +81,7 @@ final class MiniChatStore {
             try(FileOutputStream out=new FileOutputStream(tmp)) {
                 if(!small.compress(Bitmap.CompressFormat.JPEG,90,out)) return false;
             }
-            return tmp.renameTo(photo(c));
+            return tmp.renameTo(photo(c,slot));
         } catch(Exception e) { return false; }
         finally {
             tmp.delete();

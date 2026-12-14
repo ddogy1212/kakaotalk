@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
     <queries>
         <package android:name="com.kakao.talk"/>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
     </queries>
 
     <application
@@ -23,6 +24,7 @@
                 <data android:mimeType="text/plain"/>
             </intent-filter>
         </activity>
+        <activity android:name=".PhoneUsageActivity" android:exported="false"/>
         <activity android:name=".StudyNoticeActivity" android:exported="false"/>
         <receiver android:name=".StudyNoticeReceiver" android:exported="false">
             <intent-filter>

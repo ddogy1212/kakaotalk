@@ -50,7 +50,7 @@ public final class MiniChatWidgetProvider extends AppWidgetProvider {
         int[] ids=m.getAppWidgetIds(new ComponentName(c,MiniChatWidgetProvider.class));
         if(ids.length==0) return;
         RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_mini_chat);
-        Bitmap b=MiniChatStore.bitmap(c);
+        Bitmap b=MiniChatStore.widgetBitmap(c);
         v.setViewVisibility(R.id.mini_photo,b==null?View.GONE:View.VISIBLE);
         v.setViewVisibility(R.id.mini_icon,b==null?View.VISIBLE:View.GONE);
         if(b!=null) v.setImageViewBitmap(R.id.mini_photo,b);
